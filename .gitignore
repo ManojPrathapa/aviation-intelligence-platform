@@ -1,0 +1,52 @@
+# ──────────────────────────────────────────
+# Aviation Intelligence Platform – .gitignore
+# ──────────────────────────────────────────
+
+# Environment
+.env
+*.env.local
+
+# Maven / Build
+aviation-backend/target/
+*.class
+*.jar
+!aviation-backend/src/
+
+# Models (too large for git)
+models/
+*.zip
+
+# Fuzz output
+fuzz-results/
+
+# NiFi runtime data
+nifi_conf/
+nifi_logs/
+nifi_data/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Docker volumes
+postgres_data/
+pgadmin_data/
+grafana_data/
+
+# Logs
+*.log
+logs/
+
+# SQLite (legacy)
+*.db
+*.sqlite
+
+# Python (if any data science scripts)
+__pycache__/
+*.pyc
+.venv/
+venv/

@@ -1,0 +1,140 @@
+version: '3.9'
+
+services:
+  # ─────────────────────────────────────────────
+  # Apache NiFi – ETL engine
+  # ─────────────────────────────────────────────
+  nifi:
+    image: apache/nifi:1.23.2
+    container_name: aviation-nifi
+    ports:
+      - "8443:8443"
+    environment:
+      - SINGLE_USER_CREDENTIALS_USERNAME=admin
+      - SINGLE_USER_CREDENTIALS_PASSWORD=adminadminadmin
+      - NIFI_WEB_HTTPS_PORT=8443
+    volumes:
+      - nifi_conf:/opt/nifi/nifi-current/conf
+      - nifi_logs:/opt/nifi/nifi-current/logs
+      - nifi_data:/opt/nifi/nifi-current/content_repository
+      - ./nifi-config:/opt/nifi/nifi-current/templates
+      - ./scripts/sqlite:/data/sqlite
+    networks:
+      - aviation-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-kf", "https://localhost:8443/nifi-api/system-diagnostics"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+  # ─────────────────────────────────────────────
+  # PostgreSQL (production-grade storage)
+  # ─────────────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: aviation-postgres
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: aviation_db
+      POSTGRES_USER: aviation
+      POSTGRES_PASSWORD: aviation_secret
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/01-init.sql
+      - ./scripts/seed-data.sql:/docker-entrypoint-initdb.d/02-seed.sql
+    networks:
+      - aviation-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aviation -d aviation_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─────────────────────────────────────────────
+  # pgAdmin – DB management UI
+  # ─────────────────────────────────────────────
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: aviation-pgadmin
+    ports:
+      - "5051:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@aviation.dev
+      PGADMIN_DEFAULT_PASSWORD: admin
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - aviation-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ─────────────────────────────────────────────
+  # Spring Boot Aviation Backend + ML Engine
+  # ─────────────────────────────────────────────
+  aviation-backend:
+    build:
+      context: ./aviation-backend
+      dockerfile: Dockerfile
+    container_name: aviation-backend
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/aviation_db
+      - SPRING_DATASOURCE_USERNAME=aviation
+      - SPRING_DATASOURCE_PASSWORD=aviation_secret
+      - OPENSKY_API_URL=https://opensky-network.org/api
+      - AVIATIONSTACK_API_KEY=${AVIATIONSTACK_API_KEY:-demo}
+      - ADSB_EXCHANGE_API_KEY=${ADSB_EXCHANGE_API_KEY:-demo}
+      - ML_MODEL_PATH=/app/models
+      - FUZZ_ENABLED=true
+    volumes:
+      - ml_models:/app/models
+      - fuzz_results:/app/fuzz-results
+    networks:
+      - aviation-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ─────────────────────────────────────────────
+  # Grafana – Metrics Dashboard
+  # ─────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:latest
+    container_name: aviation-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+    networks:
+      - aviation-net
+    restart: unless-stopped
+
+volumes:
+  nifi_conf:
+  nifi_logs:
+  nifi_data:
+  postgres_data:
+  pgadmin_data:
+  grafana_data:
+  ml_models:
+  fuzz_results:
+
+networks:
+  aviation-net:
+    driver: bridge

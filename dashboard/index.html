@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>AVIATION INTELLIGENCE PLATFORM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Barlow+Condensed:wght@300;400;600;800&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ═══════════════════════════════════════════
+   AVIATION INTELLIGENCE PLATFORM — CSS
+   Aesthetic: Dark Industrial / Radar Terminal
+═══════════════════════════════════════════ */
+
+:root {
+  --bg-void:      #050810;
+  --bg-deep:      #080d1a;
+  --bg-panel:     #0c1322;
+  --bg-card:      #111928;
+  --bg-hover:     #162035;
+  --border:       rgba(52, 120, 220, 0.18);
+  --border-glow:  rgba(52, 120, 220, 0.5);
+  --accent:       #2d8cf0;
+  --accent-bright:#5ab4ff;
+  --accent-pulse: #00d4ff;
+  --warn:         #f0a030;
+  --danger:       #e84040;
+  --success:      #28d47a;
+  --text-primary: #d8e4f4;
+  --text-muted:   #5a7090;
+  --text-dim:     #3a5070;
+  --mono:         'Space Mono', monospace;
+  --display:      'Barlow Condensed', sans-serif;
+  --body:         'Barlow', sans-serif;
+  --grid-cols: 12;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg-void);
+  color: var(--text-primary);
+  font-family: var(--body);
+  font-size: 14px;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* Subtle radar grid background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(45,140,240,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(45,140,240,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ─── Header ─────────────────────────────────────────── */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(5,8,16,0.95);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  padding: 0 32px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand-icon {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-pulse));
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  position: relative;
+}
+
+.brand-icon::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 8px;
+  border: 1px solid var(--accent);
+  opacity: 0.4;
+  animation: pulse-border 3s ease-in-out infinite;
+}
+
+@keyframes pulse-border {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50%       { opacity: 0.8; transform: scale(1.05); }
+}
+
+.brand-text {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.brand-sub {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text-muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-top: 1px;
+}
+
+.header-status {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.status-dot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 6px var(--success);
+  animation: blink 2s ease-in-out infinite;
+}
+
+.dot.warn  { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+.dot.error { background: var(--danger); box-shadow: 0 0 6px var(--danger); animation: none; }
+
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+.time-display {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent-bright);
+  letter-spacing: 1px;
+}
+
+/* ─── Nav Tabs ────────────────────────────────────────── */
+.nav-tabs {
+  display: flex;
+  gap: 0;
+  background: var(--bg-deep);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  overflow-x: auto;
+}
+
+.nav-tab {
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 14px 24px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  background: none;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+}
+
+.nav-tab:hover { color: var(--text-primary); }
+.nav-tab.active {
+  color: var(--accent-bright);
+  border-bottom-color: var(--accent);
+}
+
+/* ─── Main Layout ─────────────────────────────────────── */
+.main {
+  position: relative;
+  z-index: 1;
+  padding: 28px 32px;
+  max-width: 1800px;
+  margin: 0 auto;
+}
+
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* ─── Stat Grid ───────────────────────────────────────── */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s, transform 0.15s;
+  cursor: default;
+}
+
+.stat-card:hover {
+  border-color: var(--border-glow);
+  transform: translateY(-1px);
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.stat-card:hover::before { opacity: 1; }
+
+.stat-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 10px;
+}
+
+.stat-value {
+  font-family: var(--display);
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.stat-value.accent  { color: var(--accent-bright); }
+.stat-value.success { color: var(--success); }
+.stat-value.warn    { color: var(--warn); }
+.stat-value.danger  { color: var(--danger); }
+
+.stat-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.stat-icon {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  font-size: 28px;
+  opacity: 0.12;
+}
+
+/* ─── Content Grid ────────────────────────────────────── */
+.content-grid {
+  display: grid;
+  gap: 20px;
+}
+
+.grid-2   { grid-template-columns: 1fr 1fr; }
+.grid-3   { grid-template-columns: 1fr 1fr 1fr; }
+.grid-1-2 { grid-template-columns: 1fr 2fr; }
+.grid-2-1 { grid-template-columns: 2fr 1fr; }
+
+/* ─── Panels / Cards ──────────────────────────────────── */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.02);
+}
+
+.card-title {
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.card-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: rgba(45,140,240,0.15);
+  color: var(--accent-bright);
+  border: 1px solid rgba(45,140,240,0.3);
+}
+
+.card-badge.live {
+  background: rgba(40,212,122,0.12);
+  color: var(--success);
+  border-color: rgba(40,212,122,0.3);
+  animation: blink 2s ease-in-out infinite;
+}
+
+.card-badge.danger {
+  background: rgba(232,64,64,0.15);
+  color: var(--danger);
+  border-color: rgba(232,64,64,0.3);
+}
+
+.card-body { padding: 20px; }
+
+/* ─── Table ───────────────────────────────────────────── */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.data-table th {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.data-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+  color: var(--text-primary);
+  vertical-align: middle;
+}
+
+.data-table tr:hover td { background: var(--bg-hover); }
+
+.data-table .mono { font-family: var(--mono); font-size: 11px; }
+.data-table .muted { color: var(--text-muted); }
+
+/* ─── Badge / Tag ─────────────────────────────────────── */
+.tag {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 9px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.tag-green  { background:rgba(40,212,122,0.15); color:var(--success); border:1px solid rgba(40,212,122,0.3); }
+.tag-blue   { background:rgba(45,140,240,0.15); color:var(--accent-bright); border:1px solid rgba(45,140,240,0.3); }
+.tag-warn   { background:rgba(240,160,48,0.15); color:var(--warn); border:1px solid rgba(240,160,48,0.3); }
+.tag-danger { background:rgba(232,64,64,0.15); color:var(--danger); border:1px solid rgba(232,64,64,0.3); }
+.tag-dim    { background:rgba(255,255,255,0.05); color:var(--text-muted); border:1px solid var(--border); }
+
+/* ─── Progress Bar ────────────────────────────────────── */
+.progress-bar { height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 2px; transition: width 0.5s ease; }
+.progress-fill.blue   { background: linear-gradient(90deg, var(--accent), var(--accent-bright)); }
+.progress-fill.green  { background: linear-gradient(90deg, #20a060, var(--success)); }
+.progress-fill.warn   { background: linear-gradient(90deg, #c07010, var(--warn)); }
+.progress-fill.danger { background: linear-gradient(90deg, #b02020, var(--danger)); }
+
+/* ─── Map placeholder ─────────────────────────────────── */
+.map-container {
+  height: 440px;
+  background: var(--bg-deep);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.map-radar {
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  border: 1px solid rgba(45,140,240,0.15);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.map-radar::before {
+  content: '';
+  position: absolute;
+  inset: 20px;
+  border-radius: 50%;
+  border: 1px solid rgba(45,140,240,0.08);
+}
+
+.map-radar::after {
+  content: '';
+  position: absolute;
+  inset: 60px;
+  border-radius: 50%;
+  border: 1px solid rgba(45,140,240,0.06);
+}
+
+.radar-sweep {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 50%;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(0,212,255,0.8), transparent);
+  transform-origin: left center;
+  animation: radar-sweep 4s linear infinite;
+}
+
+@keyframes radar-sweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+.map-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  text-align: center;
+  line-height: 1.8;
+}
+
+.map-note {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+}
+
+/* ─── Chart container ─────────────────────────────────── */
+.chart-wrap { position: relative; height: 260px; }
+
+/* ─── Flight table with live dots ────────────────────── */
+.flight-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  background: var(--success);
+  box-shadow: 0 0 6px var(--success);
+}
+.flight-dot.ground { background: var(--text-dim); box-shadow: none; }
+.flight-dot.anomaly { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+
+/* ─── Loading ─────────────────────────────────────────── */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-void);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  gap: 20px;
+  transition: opacity 0.5s;
+}
+
+.loading-overlay.hidden { opacity: 0; pointer-events: none; }
+
+.loader-ring {
+  width: 60px; height: 60px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loader-text {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+/* ─── Btn ─────────────────────────────────────────────── */
+.btn {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 7px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 1px solid;
+}
+
+.btn-primary {
+  background: rgba(45,140,240,0.15);
+  color: var(--accent-bright);
+  border-color: rgba(45,140,240,0.4);
+}
+.btn-primary:hover {
+  background: rgba(45,140,240,0.3);
+  box-shadow: 0 0 12px rgba(45,140,240,0.3);
+}
+
+.btn-danger {
+  background: rgba(232,64,64,0.12);
+  color: var(--danger);
+  border-color: rgba(232,64,64,0.35);
+}
+.btn-danger:hover { background: rgba(232,64,64,0.25); }
+
+/* ─── Alert ───────────────────────────────────────────── */
+.alert {
+  padding: 12px 16px;
+  border-radius: 5px;
+  font-size: 12px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.alert-info   { background:rgba(45,140,240,0.1); border:1px solid rgba(45,140,240,0.25); color:var(--accent-bright); }
+.alert-danger { background:rgba(232,64,64,0.1); border:1px solid rgba(232,64,64,0.25); color:var(--danger); }
+
+/* ─── Fuzz Results ────────────────────────────────────── */
+.fuzz-bar-row {
+  margin-bottom: 14px;
+}
+.fuzz-bar-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+  font-size: 11px;
+}
+.fuzz-bar-name { color: var(--text-primary); }
+.fuzz-bar-rate { font-family: var(--mono); color: var(--text-muted); }
+
+/* ─── Responsive ──────────────────────────────────────── */
+@media (max-width: 1100px) {
+  .grid-2, .grid-3, .grid-1-2, .grid-2-1 { grid-template-columns: 1fr; }
+  .main { padding: 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div class="loading-overlay" id="loader">
+  <div class="loader-ring"></div>
+  <div class="loader-text">Connecting to data streams...</div>
+</div>
+
+<!-- ══ Header ══════════════════════════════════════════════ -->
+<header class="header">
+  <div class="header-brand">
+    <div class="brand-icon">✈</div>
+    <div>
+      <div class="brand-text">AEROLYTICS</div>
+      <div class="brand-sub">Aviation Intelligence Platform v1.0</div>
+    </div>
+  </div>
+  <div class="header-status">
+    <div class="status-dot"><span class="dot" id="api-dot"></span><span id="api-status">CONNECTING</span></div>
+    <div class="status-dot"><span class="dot" id="ml-dot"></span><span id="ml-status">ML ENGINE</span></div>
+    <div class="time-display" id="clock">--:--:-- UTC</div>
+  </div>
+</header>
+
+<!-- ══ Nav ═════════════════════════════════════════════════ -->
+<nav class="nav-tabs">
+  <button class="nav-tab active" onclick="switchTab('live')">Live Traffic</button>
+  <button class="nav-tab" onclick="switchTab('routes')">Route Analytics</button>
+  <button class="nav-tab" onclick="switchTab('predictions')">Predictions</button>
+  <button class="nav-tab" onclick="switchTab('efficiency')">Efficiency</button>
+  <button class="nav-tab" onclick="switchTab('fuzz')">Fuzz Testing</button>
+</nav>
+
+<!-- ══ Main ════════════════════════════════════════════════ -->
+<main class="main">
+
+  <!-- ─── TAB: Live Traffic ─────────────────────────────── -->
+  <div class="panel active" id="panel-live">
+
+    <div class="stat-grid" id="live-stats">
+      <div class="stat-card">
+        <div class="stat-label">Live Flights</div>
+        <div class="stat-value accent" id="stat-live">—</div>
+        <div class="stat-sub">tracked right now</div>
+        <div class="stat-icon">✈</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Ingested</div>
+        <div class="stat-value" id="stat-total">—</div>
+        <div class="stat-sub">all time</div>
+        <div class="stat-icon">📥</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Last Hour</div>
+        <div class="stat-value" id="stat-hour">—</div>
+        <div class="stat-sub">records ingested</div>
+        <div class="stat-icon">⏱</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Anomalies</div>
+        <div class="stat-value danger" id="stat-anomalies">—</div>
+        <div class="stat-sub">flagged by ML</div>
+        <div class="stat-icon">⚠</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Path Efficiency</div>
+        <div class="stat-value success" id="stat-efficiency">—</div>
+        <div class="stat-sub">avg across active flights</div>
+        <div class="stat-icon">📐</div>
+      </div>
+    </div>
+
+    <div class="content-grid grid-2-1">
+
+      <!-- Flight Table -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Live Flight Feed</div>
+          <div class="card-badge live">● LIVE</div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th></th>
+                <th>ICAO24</th>
+                <th>Callsign</th>
+                <th>Country</th>
+                <th>Altitude (m)</th>
+                <th>Speed (km/h)</th>
+                <th>Heading</th>
+                <th>Phase</th>
+              </tr>
+            </thead>
+            <tbody id="flight-table-body">
+              <tr><td colspan="8" style="text-align:center;color:var(--text-dim);padding:40px;">Loading flights...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Country Breakdown -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">By Country</div>
+          <div class="card-badge">Last 1h</div>
+        </div>
+        <div class="card-body" id="country-list">
+          <div style="color:var(--text-dim);text-align:center;padding:40px;">Loading...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Radar Visual -->
+    <div class="card" style="margin-top:20px;">
+      <div class="card-header">
+        <div class="card-title">Flight Density Radar</div>
+        <div class="card-badge">Simulated</div>
+      </div>
+      <div class="map-container">
+        <div class="map-radar">
+          <div class="radar-sweep"></div>
+          <canvas id="radarCanvas" width="180" height="180"></canvas>
+        </div>
+        <div class="map-note">INTEGRATE: Leaflet.js + OpenLayers for live map</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── TAB: Route Analytics ──────────────────────────── -->
+  <div class="panel" id="panel-routes">
+
+    <div class="content-grid grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Top Routes</div>
+          <div class="card-badge">Last 24h</div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Route</th>
+                <th>Flights</th>
+                <th>Avg Duration</th>
+                <th>Avg Delay</th>
+                <th>Avg Fuel (kg)</th>
+                <th>Path Eff.</th>
+                <th>Top Aircraft</th>
+              </tr>
+            </thead>
+            <tbody id="route-table-body">
+              <tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:30px;">Loading routes...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Route Distribution</div>
+          <div class="card-badge">Flight Count</div>
+        </div>
+        <div class="card-body">
+          <div class="chart-wrap">
+            <canvas id="routeChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <div class="card-header">
+        <div class="card-title">Rerouting Hotspots</div>
+        <div class="card-badge danger">Deviation Detected</div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Route</th>
+              <th>Rerouting Count</th>
+              <th>Total Flights</th>
+              <th>Rerouting %</th>
+              <th>Reasons</th>
+            </tr>
+          </thead>
+          <tbody id="reroute-table-body">
+            <tr><td colspan="5" style="text-align:center;color:var(--text-dim);padding:30px;">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── TAB: Predictions ──────────────────────────────── -->
+  <div class="panel" id="panel-predictions">
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">Model Version</div>
+        <div class="stat-value" style="font-size:20px;" id="pred-model-ver">—</div>
+        <div class="stat-sub">LSTM predictor</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">LSTM Trained</div>
+        <div class="stat-value success" id="pred-lstm-trained">—</div>
+        <div class="stat-sub">model status</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Clusters Active</div>
+        <div class="stat-value accent" id="pred-clusters">—</div>
+        <div class="stat-sub">K-Means groups</div>
+      </div>
+    </div>
+
+    <div class="content-grid grid-1-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Cluster Distribution</div>
+          <div class="card-badge">K-Means</div>
+        </div>
+        <div class="card-body">
+          <div class="chart-wrap">
+            <canvas id="clusterChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">High Delay Risk Flights</div>
+          <div class="card-badge danger">P(delay) &gt; 70%</div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ICAO24</th>
+                <th>Callsign</th>
+                <th>Delay Prob.</th>
+                <th>Pred. Delay</th>
+                <th>Route Score</th>
+                <th>Anomaly</th>
+              </tr>
+            </thead>
+            <tbody id="delay-table-body">
+              <tr><td colspan="6" style="text-align:center;color:var(--text-dim);padding:30px;">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <div class="card-header">
+        <div class="card-title">Anomaly Detections</div>
+        <div class="card-badge danger">Isolation Forest</div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ICAO24</th>
+              <th>Callsign</th>
+              <th>Anomaly Score</th>
+              <th>Cluster</th>
+              <th>Confidence</th>
+              <th>Detected At</th>
+            </tr>
+          </thead>
+          <tbody id="anomaly-table-body">
+            <tr><td colspan="6" style="text-align:center;color:var(--text-dim);padding:30px;">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── TAB: Efficiency ───────────────────────────────── -->
+  <div class="panel" id="panel-efficiency">
+
+    <div class="content-grid grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Airline Fuel Efficiency Ranking</div>
+          <div class="card-badge">kg/km ↓ is better</div>
+        </div>
+        <div class="card-body" id="airline-ranking-list">
+          <div style="color:var(--text-dim);text-align:center;padding:40px;">Loading rankings...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Fuel per km by Airline</div>
+          <div class="card-badge">Bar Chart</div>
+        </div>
+        <div class="card-body">
+          <div class="chart-wrap">
+            <canvas id="fuelChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <div class="card-header">
+        <div class="card-title">Aircraft Usage Patterns</div>
+        <div class="card-badge">Last 30 Days</div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Aircraft Model</th>
+              <th>Type</th>
+              <th>Total Flights</th>
+              <th>Unique Routes</th>
+              <th>Avg Fuel (kg)</th>
+              <th>Avg Distance (km)</th>
+              <th>Avg Speed (km/h)</th>
+            </tr>
+          </thead>
+          <tbody id="aircraft-usage-body">
+            <tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:30px;">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── TAB: Fuzz Testing ─────────────────────────────── -->
+  <div class="panel" id="panel-fuzz">
+
+    <div class="alert alert-info">
+      ℹ️ Fuzz testing runs nightly at 02:00 UTC. Use the buttons to trigger a manual run against specific ETL pipeline layers.
+    </div>
+
+    <div class="content-grid grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Test Suite Status</div>
+          <div class="card-badge">Last Run</div>
+        </div>
+        <div class="card-body" id="fuzz-suite-bars">
+          <div style="color:var(--text-dim);text-align:center;padding:40px;">Loading fuzz results...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Trigger Fuzz Suite</div>
+          <div class="card-badge">Manual</div>
+        </div>
+        <div class="card-body">
+          <div style="display:grid;gap:10px;">
+            <button class="btn btn-primary" onclick="triggerFuzz('all')">▶ Run All Suites</button>
+            <button class="btn btn-primary" onclick="triggerFuzz('ingest')">▶ Ingest Layer Only</button>
+            <button class="btn btn-primary" onclick="triggerFuzz('enrichment')">▶ Enrichment Layer</button>
+            <button class="btn btn-primary" onclick="triggerFuzz('fuel')">▶ Fuel Estimation</button>
+            <button class="btn btn-primary" onclick="triggerFuzz('features')">▶ Feature Engineering</button>
+            <button class="btn btn-primary" onclick="triggerFuzz('coords')">▶ Coordinate Validation</button>
+          </div>
+          <div id="fuzz-trigger-result" style="margin-top:16px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <div class="card-header">
+        <div class="card-title">Recent Failures</div>
+        <div class="card-badge danger">Needs Investigation</div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Suite</th>
+              <th>Result</th>
+              <th>Exception</th>
+              <th>Message</th>
+              <th>Duration</th>
+              <th>Iteration</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody id="fuzz-failures-body">
+            <tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:30px;">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ════════════════════════════════════════════
+// AVIATION INTELLIGENCE DASHBOARD — JS
+// ════════════════════════════════════════════
+
+const API = 'http://localhost:8081/api/v1';
+let charts = {};
+
+// ─── Clock ────────────────────────────────
+function updateClock() {
+  document.getElementById('clock').textContent =
+    new Date().toISOString().replace('T',' ').substring(0,19) + ' UTC';
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ─── Tab switching ────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+  event.target.classList.add('active');
+  loadTabData(tab);
+}
+
+// ─── API fetch helper ─────────────────────
+async function apiFetch(path) {
+  try {
+    const res = await fetch(API + path);
+    if (!res.ok) throw new Error(res.status);
+    const json = await res.json();
+    return json.data || json;
+  } catch(e) {
+    console.warn('[API]', path, e.message);
+    return null;
+  }
+}
+
+// ─── Status dots ──────────────────────────
+async function checkApiStatus() {
+  try {
+    const res = await fetch('http://localhost:8081/actuator/health');
+    const dot = document.getElementById('api-dot');
+    const label = document.getElementById('api-status');
+    if (res.ok) {
+      dot.className = 'dot';
+      label.textContent = 'LIVE API';
+    } else {
+      dot.className = 'dot error';
+      label.textContent = 'API ERROR';
+    }
+  } catch {
+    document.getElementById('api-dot').className = 'dot error';
+    document.getElementById('api-status').textContent = 'OFFLINE';
+  }
+}
+
+async function checkMLStatus() {
+  const data = await apiFetch('/prediction/model/status');
+  if (!data) return;
+  const dot = document.getElementById('ml-dot');
+  dot.className = data.lstmTrained ? 'dot' : 'dot warn';
+  document.getElementById('ml-status').textContent = data.lstmTrained ? 'ML TRAINED' : 'ML WARMING';
+}
+
+// ─── Live Traffic ─────────────────────────
+async function loadLiveData() {
+  const [summary, liveFlights, countries] = await Promise.all([
+    apiFetch('/flights/stats/summary'),
+    apiFetch('/flights/live'),
+    apiFetch('/flights/stats/countries')
+  ]);
+
+  if (summary) {
+    setText('stat-live',       fmt(summary.lastHour ?? summary['lastHour']));
+    setText('stat-total',      fmt(summary.total));
+    setText('stat-hour',       fmt(summary.lastHour));
+  }
+
+  if (liveFlights && Array.isArray(liveFlights)) {
+    renderFlightTable(liveFlights.slice(0, 50));
+  }
+
+  if (countries && Array.isArray(countries)) {
+    renderCountryList(countries.slice(0, 12));
+  }
+}
+
+async function loadDashboard() {
+  const dash = await apiFetch('/analytics/dashboard');
+  if (!dash) return;
+  setText('stat-anomalies',  fmt(dash.anomalyCount ?? 0));
+  setText('stat-efficiency', dash.avgPathEfficiency ? dash.avgPathEfficiency.toFixed(1) + '%' : '—');
+}
+
+function renderFlightTable(flights) {
+  const tbody = document.getElementById('flight-table-body');
+  if (!flights.length) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-dim);padding:40px;">No active flights found. Check API connection.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = flights.map(f => `
+    <tr>
+      <td><span class="flight-dot ${f.onGround ? 'ground' : ''}"></span></td>
+      <td class="mono">${f.icao24 || '—'}</td>
+      <td class="mono">${f.callsign || '—'}</td>
+      <td class="muted">${f.originCountry || '—'}</td>
+      <td class="mono">${f.altitude ? Math.round(f.altitude) : '—'}</td>
+      <td class="mono">${f.velocity ? Math.round(f.velocity) : '—'}</td>
+      <td class="mono">${f.heading ? Math.round(f.heading) + '°' : '—'}</td>
+      <td>${f.onGround
+        ? '<span class="tag tag-dim">GROUND</span>'
+        : '<span class="tag tag-green">AIRBORNE</span>'
+      }</td>
+    </tr>
+  `).join('');
+}
+
+function renderCountryList(countries) {
+  const max = countries[0]?.count || 1;
+  document.getElementById('country-list').innerHTML = countries.map(c => `
+    <div class="fuzz-bar-row">
+      <div class="fuzz-bar-label">
+        <span class="fuzz-bar-name">${c.country || 'Unknown'}</span>
+        <span class="fuzz-bar-rate mono">${fmt(c.count)}</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill blue" style="width:${(c.count/max*100).toFixed(1)}%"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ─── Routes ───────────────────────────────
+async function loadRoutesData() {
+  const [routes, rerouting] = await Promise.all([
+    apiFetch('/analytics/routes?limit=20&lookbackHours=24'),
+    apiFetch('/analytics/routes/rerouting')
+  ]);
+
+  if (routes && Array.isArray(routes)) {
+    renderRouteTable(routes);
+    renderRouteChart(routes.slice(0, 8));
+  }
+
+  if (rerouting && Array.isArray(rerouting)) renderRerouteTable(rerouting);
+}
+
+function renderRouteTable(routes) {
+  document.getElementById('route-table-body').innerHTML = routes.map(r => `
+    <tr>
+      <td class="mono"><strong>${r.originAirport || '?'}</strong> → <strong>${r.destAirport || '?'}</strong></td>
+      <td class="mono">${fmt(r.flightCount)}</td>
+      <td class="mono">${r.avgDurationMin ? Math.round(r.avgDurationMin) + ' min' : '—'}</td>
+      <td class="mono ${r.avgDelayMin > 15 ? 'warn' : ''}">${r.avgDelayMin ? r.avgDelayMin.toFixed(1) + ' min' : '—'}</td>
+      <td class="mono">${r.avgFuelKg ? Math.round(r.avgFuelKg) + ' kg' : '—'}</td>
+      <td>${r.avgPathEfficiency
+        ? `<span class="${r.avgPathEfficiency > 85 ? 'tag tag-green' : r.avgPathEfficiency > 70 ? 'tag tag-blue' : 'tag tag-warn'}">${r.avgPathEfficiency.toFixed(1)}%</span>`
+        : '—'}</td>
+      <td class="muted">${r.mostCommonAircraft || '—'}</td>
+    </tr>
+  `).join('');
+}
+
+function renderRerouteTable(rows) {
+  document.getElementById('reroute-table-body').innerHTML = rows.length
+    ? rows.map(r => `
+      <tr>
+        <td class="mono">${r.originAirport || '?'} → ${r.destAirport || '?'}</td>
+        <td class="mono danger">${r.reroutingCount}</td>
+        <td class="mono">${r.totalFlights}</td>
+        <td><span class="tag ${r.reroutingPct > 30 ? 'tag-danger' : 'tag-warn'}">${r.reroutingPct}%</span></td>
+        <td class="muted" style="max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.reasons || '—'}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="5" style="text-align:center;color:var(--text-dim);padding:30px;">No rerouting detected in last 7 days.</td></tr>';
+}
+
+function renderRouteChart(routes) {
+  const ctx = document.getElementById('routeChart').getContext('2d');
+  if (charts.route) charts.route.destroy();
+  charts.route = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: routes.map(r => `${r.originAirport}→${r.destAirport}`),
+      datasets: [{
+        label: 'Flights',
+        data: routes.map(r => r.flightCount),
+        backgroundColor: 'rgba(45,140,240,0.5)',
+        borderColor: 'rgba(90,180,255,0.8)',
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#5a7090', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color: '#5a7090' }, grid: { color: 'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+}
+
+// ─── Predictions ──────────────────────────
+async function loadPredictionsData() {
+  const [status, clusters, anomalies, delayRisk] = await Promise.all([
+    apiFetch('/prediction/model/status'),
+    apiFetch('/prediction/clusters'),
+    apiFetch('/prediction/anomalies?limit=30'),
+    apiFetch('/prediction/high-delay-risk?threshold=0.7')
+  ]);
+
+  if (status) {
+    setText('pred-model-ver',    status.modelVersion || '—');
+    setText('pred-lstm-trained', status.lstmTrained ? 'YES' : 'NO');
+    setText('pred-clusters',     status.clustersTrained ? 'ACTIVE' : 'PENDING');
+  }
+
+  if (clusters && Array.isArray(clusters)) renderClusterChart(clusters);
+  if (anomalies && Array.isArray(anomalies)) renderAnomalyTable(anomalies);
+  if (delayRisk && Array.isArray(delayRisk)) renderDelayTable(delayRisk);
+}
+
+function renderClusterChart(clusters) {
+  const ctx = document.getElementById('clusterChart').getContext('2d');
+  if (charts.cluster) charts.cluster.destroy();
+  charts.cluster = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: clusters.map(c => 'Cluster ' + c.clusterId),
+      datasets: [{
+        data: clusters.map(c => c.count),
+        backgroundColor: ['#2d8cf0','#00d4ff','#28d47a','#f0a030','#e84040','#a855f7','#ec4899','#14b8a6'],
+        borderColor: 'rgba(0,0,0,0.3)',
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'right', labels: { color: '#5a7090', font: { size: 10 } } } }
+    }
+  });
+}
+
+function renderAnomalyTable(rows) {
+  document.getElementById('anomaly-table-body').innerHTML = rows.length
+    ? rows.slice(0, 20).map(r => `
+      <tr>
+        <td class="mono">${r.icao24}</td>
+        <td class="mono">${r.callsign || '—'}</td>
+        <td><div class="progress-bar" style="margin-bottom:3px;"><div class="progress-fill danger" style="width:${(r.anomalyScore*100).toFixed(0)}%"></div></div><span class="mono">${(r.anomalyScore*100).toFixed(1)}%</span></td>
+        <td class="mono">${r.clusterId ?? '—'}</td>
+        <td class="mono">${r.confidenceScore ? (r.confidenceScore*100).toFixed(0)+'%' : '—'}</td>
+        <td class="muted">${r.predictedAt ? new Date(r.predictedAt).toLocaleTimeString() : '—'}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="6" style="text-align:center;color:var(--text-dim);padding:30px;">No anomalies detected.</td></tr>';
+}
+
+function renderDelayTable(rows) {
+  document.getElementById('delay-table-body').innerHTML = rows.length
+    ? rows.slice(0,15).map(r => `
+      <tr>
+        <td class="mono">${r.icao24}</td>
+        <td class="mono">${r.callsign || '—'}</td>
+        <td><span class="tag tag-danger">${(r.delayProbability*100).toFixed(0)}%</span></td>
+        <td class="mono">${r.delayMinutesPred ? r.delayMinutesPred.toFixed(0)+' min' : '—'}</td>
+        <td class="mono">${r.optimalRouteScore ? r.optimalRouteScore.toFixed(1) : '—'}</td>
+        <td>${r.isAnomaly ? '<span class="tag tag-danger">ANOMALY</span>' : '<span class="tag tag-dim">NORMAL</span>'}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="6" style="text-align:center;color:var(--text-dim);padding:30px;">No high-risk delay flights.</td></tr>';
+}
+
+// ─── Efficiency ───────────────────────────
+async function loadEfficiencyData() {
+  const [airlines, aircraft] = await Promise.all([
+    apiFetch('/analytics/airlines/efficiency?lookbackDays=7'),
+    apiFetch('/analytics/aircraft/usage')
+  ]);
+
+  if (airlines && Array.isArray(airlines)) {
+    renderAirlineRanking(airlines.slice(0, 12));
+    renderFuelChart(airlines.slice(0, 8));
+  }
+  if (aircraft && Array.isArray(aircraft)) renderAircraftTable(aircraft);
+}
+
+function renderAirlineRanking(airlines) {
+  const max = Math.max(...airlines.map(a => a.avgFuelPerKm));
+  document.getElementById('airline-ranking-list').innerHTML = airlines.map((a, i) => `
+    <div class="fuzz-bar-row">
+      <div class="fuzz-bar-label">
+        <span class="fuzz-bar-name">#${i+1} ${a.airlineName || a.airlineIata || '?'} <span class="tag tag-dim">${a.airlineIata}</span></span>
+        <span class="fuzz-bar-rate mono">${a.avgFuelPerKm?.toFixed(2)} kg/km · ${fmt(a.flightCount)} flights</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill ${i < 3 ? 'green' : i < 6 ? 'blue' : 'warn'}" style="width:${(a.avgFuelPerKm/max*100).toFixed(1)}%"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderFuelChart(airlines) {
+  const ctx = document.getElementById('fuelChart').getContext('2d');
+  if (charts.fuel) charts.fuel.destroy();
+  charts.fuel = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: airlines.map(a => a.airlineIata || '?'),
+      datasets: [{
+        label: 'Avg Fuel / km (kg)',
+        data: airlines.map(a => a.avgFuelPerKm?.toFixed(2)),
+        backgroundColor: airlines.map((_, i) =>
+          i < 3 ? 'rgba(40,212,122,0.5)' : i < 6 ? 'rgba(45,140,240,0.5)' : 'rgba(240,160,48,0.5)'),
+        borderColor: airlines.map((_, i) =>
+          i < 3 ? 'rgba(40,212,122,0.8)' : i < 6 ? 'rgba(90,180,255,0.8)' : 'rgba(240,160,48,0.8)'),
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#5a7090' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color: '#5a7090', font: { size: 10 } }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+function renderAircraftTable(rows) {
+  document.getElementById('aircraft-usage-body').innerHTML = rows.length
+    ? rows.map(r => `
+      <tr>
+        <td>${r.aircraftModel || '—'}</td>
+        <td class="mono">${r.aircraftType || '—'}</td>
+        <td class="mono">${fmt(r.totalFlights)}</td>
+        <td class="mono">${fmt(r.uniqueRoutes)}</td>
+        <td class="mono">${r.avgFuelKg ? Math.round(r.avgFuelKg) : '—'}</td>
+        <td class="mono">${r.avgDistanceKm ? Math.round(r.avgDistanceKm) : '—'}</td>
+        <td class="mono">${r.avgSpeedKmh ? Math.round(r.avgSpeedKmh) : '—'}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:30px;">No aircraft usage data yet.</td></tr>';
+}
+
+// ─── Fuzz Testing ─────────────────────────
+async function loadFuzzData() {
+  const [summary, failures] = await Promise.all([
+    apiFetch('/fuzz/summary'),
+    apiFetch('/fuzz/results?status=FAIL&limit=30')
+  ]);
+
+  if (summary && Array.isArray(summary)) renderFuzzSummary(summary);
+  if (failures && Array.isArray(failures)) renderFuzzFailures(failures);
+}
+
+function renderFuzzSummary(suites) {
+  document.getElementById('fuzz-suite-bars').innerHTML = suites.length
+    ? suites.map(s => `
+      <div class="fuzz-bar-row">
+        <div class="fuzz-bar-label">
+          <span class="fuzz-bar-name">${s.test_suite}</span>
+          <span class="fuzz-bar-rate mono">${s.pass_rate ?? '—'}% pass · ${fmt(s.total)} runs</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill ${s.pass_rate >= 95 ? 'green' : s.pass_rate >= 80 ? 'blue' : 'danger'}"
+               style="width:${s.pass_rate ?? 0}%"></div>
+        </div>
+      </div>`).join('')
+    : '<div style="color:var(--text-dim);text-align:center;padding:40px;">No fuzz runs recorded yet.<br>Trigger a run to see results.</div>';
+}
+
+function renderFuzzFailures(rows) {
+  document.getElementById('fuzz-failures-body').innerHTML = rows.length
+    ? rows.map(r => `
+      <tr>
+        <td class="mono">${r.test_suite}</td>
+        <td><span class="tag ${r.result==='FAIL'?'tag-danger':'tag-warn'}">${r.result}</span></td>
+        <td class="mono muted">${r.exception_type || '—'}</td>
+        <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" class="muted">${r.exception_msg || '—'}</td>
+        <td class="mono">${r.duration_ms}ms</td>
+        <td class="mono">${r.iteration}</td>
+        <td class="muted">${r.run_at ? new Date(r.run_at).toLocaleString() : '—'}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="7" style="text-align:center;color:var(--success);padding:30px;">✓ No recent failures recorded.</td></tr>';
+}
+
+async function triggerFuzz(suite) {
+  const resultEl = document.getElementById('fuzz-trigger-result');
+  resultEl.innerHTML = '<div class="alert alert-info">⏳ Running fuzz suite: <strong>' + suite + '</strong>...</div>';
+
+  const url = suite === 'all' ? '/fuzz/run' : '/fuzz/run/' + suite;
+  try {
+    const res = await fetch(API + url, { method: 'POST' });
+    const json = await res.json();
+    const d = json.data;
+    if (suite === 'all') {
+      resultEl.innerHTML = `<div class="alert alert-info">✅ Fuzz complete. Coverage hits: ${d.totalCoverageHits}. Suites: ${d.suites?.length ?? 0}</div>`;
+    } else {
+      resultEl.innerHTML = `<div class="alert alert-info">✅ ${d.suite}: ${d.passed}/${d.total} passed (${d.passRate}%)</div>`;
+    }
+    loadFuzzData();
+  } catch(e) {
+    resultEl.innerHTML = '<div class="alert alert-danger">❌ Fuzz trigger failed: ' + e.message + '</div>';
+  }
+}
+
+// ─── Radar canvas dots ─────────────────────
+function animateRadar() {
+  const canvas = document.getElementById('radarCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const dots = Array.from({length:20}, () => ({
+    x: Math.random() * W, y: Math.random() * H,
+    r: Math.random() * 2 + 1, a: Math.random()
+  }));
+
+  function draw() {
+    ctx.clearRect(0,0,W,H);
+    dots.forEach(d => {
+      d.a += 0.02;
+      if (d.a > 1) d.a = 0.1;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(0,212,255,${d.a})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+// ─── Tab data loader ──────────────────────
+function loadTabData(tab) {
+  switch(tab) {
+    case 'live':        loadLiveData(); loadDashboard(); break;
+    case 'routes':      loadRoutesData(); break;
+    case 'predictions': loadPredictionsData(); break;
+    case 'efficiency':  loadEfficiencyData(); break;
+    case 'fuzz':        loadFuzzData(); break;
+  }
+}
+
+// ─── Utils ────────────────────────────────
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val ?? '—';
+}
+
+function fmt(n) {
+  if (n === null || n === undefined) return '—';
+  return Number(n).toLocaleString();
+}
+
+// ─── Init ─────────────────────────────────
+async function init() {
+  await checkApiStatus();
+  await checkMLStatus();
+  await loadLiveData();
+  await loadDashboard();
+  animateRadar();
+
+  // Hide loader
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hidden');
+  }, 800);
+
+  // Auto-refresh live data every 30s
+  setInterval(() => {
+    const activePanel = document.querySelector('.panel.active').id;
+    loadTabData(activePanel.replace('panel-',''));
+    checkApiStatus();
+  }, 30000);
+
+  // ML status check every 2 min
+  setInterval(checkMLStatus, 120000);
+}
+
+init();
+</script>
+</body>
+</html>

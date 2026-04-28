@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Aviation Intelligence Platform – Apache NiFi Flow Template
+  ══════════════════════════════════════════════════════════
+
+  IMPORT INSTRUCTIONS:
+  1. Open NiFi UI at https://localhost:8443/nifi
+  2. Login: admin / adminadminadmin
+  3. Drag "Template" icon onto canvas
+  4. Upload this file
+  5. Drag the template onto canvas
+  6. Configure InvokeHTTP processors with correct API URLs
+  7. Configure PutDatabaseRecord with PostgreSQL connection pool
+  8. Start all processors
+
+  FLOW DESCRIPTION:
+  ┌──────────────────────────────────────────────────────┐
+  │  GenerateFlowFile (timer 30s)                        │
+  │       ↓                                              │
+  │  InvokeHTTP → OpenSky /states/all                    │
+  │       ↓                                              │
+  │  EvaluateJsonPath → extract states array             │
+  │       ↓                                              │
+  │  SplitJson → one FlowFile per state vector           │
+  │       ↓                                              │
+  │  JoltTransformJSON → map array→named fields          │
+  │       ↓                                              │
+  │  RouteOnAttribute → filter invalid records           │
+  │       ├── valid →  UpdateAttribute → add metadata    │
+  │       │               ↓                              │
+  │       │           PutDatabaseRecord → flights_raw    │
+  │       └── invalid → PutFile → rejected logs          │
+  └──────────────────────────────────────────────────────┘
+-->
+<template>
+  <description>Aviation Intelligence Platform - OpenSky Live Flight Ingestion</description>
+  <name>AviationIntelligence_OpenSky_Ingestion</name>
+  <snippet>
+    <processors>
+
+      <!-- 1. Trigger every 30 seconds -->
+      <id>gen-flow-file-001</id>
+      <parentGroupId>root</parentGroupId>
+      <position><x>100</x><y>100</y></position>
+      <config>
+        <bulletinLevel>WARN</bulletinLevel>
+        <comments>Trigger OpenSky API fetch every 30 seconds</comments>
+        <schedulingPeriod>30 sec</schedulingPeriod>
+        <schedulingStrategy>TIMER_DRIVEN</schedulingStrategy>
+        <properties>
+          <property><name>File Size</name><value>0 B</value></property>
+          <property><name>Batch Size</name><value>1</value></property>
+          <property><name>Data Format</name><value>Text</value></property>
+          <property><name>Unique FlowFiles</name><value>true</value></property>
+          <property><name>Custom Text</name><value>{"trigger":"opensky_poll"}</value></property>
+        </properties>
+      </config>
+      <name>Trigger OpenSky Poll</name>
+      <type>org.apache.nifi.processors.standard.GenerateFlowFile</type>
+
+      <!-- 2. Fetch from OpenSky API -->
+      <id>invoke-http-opensky-002</id>
+      <parentGroupId>root</parentGroupId>
+      <position><x>100</x><y>250</y></position>
+      <config>
+        <comments>Fetch all flight states from OpenSky Network</comments>
+        <schedulingPeriod>0 sec</schedulingPeriod>
+        <properties>
+          <property><name>Remote URL</name><value>https://opensky-network.org/api/states/all</value></property>
+          <property><name>HTTP Method</name><value>GET</value></property>
+          <property><name>Connection Timeout</name><value>15 secs</value></property>
+          <property><name>Read Timeout</name><value>30 secs</value></property>
+          <property><name>Request Content-Type</name><value>application/json</value></property>
+          <property><name>Follow Redirects</name><value>True</value></property>
+          <property><name>SSL Context Service</name><value></value></property>
+          <property><name>Proxy Host</name><value></value></property>
+          <property><name>send-message-body</name><value>false</value></property>
+        </properties>
+      </config>
+      <name>Fetch OpenSky States</name>
+      <type>org.apache.nifi.processors.standard.InvokeHTTP</type>
+
+      <!-- 3. Extract states array -->
+      <id>eval-json-opensky-003</id>
+      <parentGroupId>root</parentGroupId>
+      <position><x>100</x><y>400</y></position>
+      <config>
+        <comments>Extract time and states array from OpenSky response</comments>
+        <properties>
+          <property><name>Destination</name><value>flowfile-attribute</value></property>
+          <property><name>Return Type</name><value>json</value></property>
+          <property><name>Path Not Found Behavior</name><value>warn</value></property>
+          <property><name>Null Value Representation</name><value>empty string</value></property>
+          <property><name>$.time</name><value>opensky.time</value></property>
+          <property><name>$.states</name><value>opensky.states</value></property>
+        </properties>
+      </config>
+      <name>Extract States Array</name>
+      <type>org.apache.nifi.processors.standard.EvaluateJsonPath</type>
+
+      <!-- 4. Split into individual state vectors -->
+      <id>split-json-004</id>
+      <parentGroupId>root</parentGroupId>
+      <position><x>100</x><y>550</y></position>
+      <config>
+        <comments>Split states array into one FlowFile per aircraft</comments>
+        <properties>
+          <property><name>JsonPath Expression</name><value>$.states</value></property>
+        </properties>
+      </config>
+      <name>Split State Vectors</name>
+      <type>org.apache.nifi.processors.standard.SplitJson</type>
+
+      <!-- 5. Transform array to named JSON fields via JOLT -->
+      <id>jolt-transform-005</id>
+      <parentGroupId>root</parentGroupId>
+      <position><x>100</x><y>700</y></position>
+      <config>
+        <comments>Map positional array to named fields matching flights_raw schema</comments>
+        <properties>
+          <property><name>jolt-transform</name><value>SHIFT</value></property>
+          <property><name>jolt-spec</name><value>[
+  {
+    "operation": "shift",
+    "spec": {
+      "0": "icao24",
+      "1": "callsign",
+      "2": "origin_country",
+      "3": "time_position",
+      "4": "last_contact",
+      "5": "longitude",
+      "6": "latitude",
+      "7": "baro_altitude",
+      "8": "on_ground",
+      "9": "velocity",
+      "10": "true_track",
+      "11": "vertical_rate",
+      "12": "sensors",
+      "13": "geo_altitude",
+      "14": "squawk",
+      "15": "spi",
+      "16": "position_source"
+    }
+  }
+]</value></property>
+          <property><name>Transform Cache Size</name><value>10</value></property>
+        </properties>
+      </config>
+      <name>Map Array to Named Fields</name>
+      <type>org.apache.nifi.processors.jolt.record.JoltTransformJSON</type>
+
+      <!-- 6. Route valid vs invalid records -->
+      <id>route-on-attr-006</id>
+      <parentGroupId>root</parentGroupId>
+      <position><x>100</x><y>850</y></position>
+      <config>
+        <comments>Filter out records with null ICAO24 or coordinates</comments>
+        <properties>
+          <property><name>Routing Strategy</name><value>Route to Property name</value></property>
+          <property><name>valid</name><value>${icao24:isEmpty():not():and(${latitude:isEmpty():not()}):and(${longitude:isEmpty():not()})}</value></property>
+        </properties>
+      </config>
+      <name>Validate Required Fields</name>
+      <type>org.apache.nifi.processors.standard.RouteOnAttribute</type>
+
+      <!-- 7. Add metadata attributes -->
+      <id>update-attr-007</id>
+      <parentGroupId>root</parentGroupId>
+      <position><x>300</x><y>1000</y></position>
+      <config>
+        <comments>Add ingestion metadata before DB insert</comments>
+        <properties>
+          <property><name>api_source</name><value>opensky</value></property>
+          <property><name>ingested_at</name><value>${now():toNumber():multiply(1000)}</value></property>
+          <property><name>schema.name</name><value>aviation_db</value></property>
+          <property><name>table.name</name><value>flights_raw</value></property>
+        </properties>
+      </config>
+      <name>Add Ingestion Metadata</name>
+      <type>org.apache.nifi.processors.standard.UpdateAttribute</type>
+
+      <!-- 8. Insert to PostgreSQL -->
+      <id>put-db-record-008</id>
+      <parentGroupId>root</parentGroupId>
+      <position><x>300</x><y>1150</y></position>
+      <config>
+        <comments>Insert validated flight records into flights_raw table</comments>
+        <properties>
+          <property><name>Record Reader</name><value>JsonTreeReader</value></property>
+          <property><name>Statement Type</name><value>INSERT</value></property>
+          <property><name>Table Name</name><value>flights_raw</value></property>
+          <property><name>Schema Name</name><value>public</value></property>
+          <property><name>Translate Field Names</name><value>true</value></property>
+          <property><name>Unmatched Field Behavior</name><value>Ignore Unmatched Fields</value></property>
+          <property><name>Unmatched Column Behavior</name><value>Warn on Unmatched Columns</value></property>
+          <property><name>Batch Size</name><value>100</value></property>
+          <!-- Configure: DBCPConnectionPool pointing to postgres:5432/aviation_db -->
+          <property><name>Database Connection Pooling Service</name><value>CONFIGURE_ME_DBCP_SERVICE</value></property>
+        </properties>
+      </config>
+      <name>Insert to flights_raw</name>
+      <type>org.apache.nifi.processors.standard.PutDatabaseRecord</type>
+
+      <!-- 9. Log rejected records -->
+      <id>log-rejected-009</id>
+      <parentGroupId>root</parentGroupId>
+      <position><x>-100</x><y>1000</y></position>
+      <config>
+        <comments>Log invalid/rejected records for investigation</comments>
+        <properties>
+          <property><name>Log Level</name><value>warn</value></property>
+          <property><name>Log Payload</name><value>true</value></property>
+          <property><name>Log FlowFile Properties</name><value>true</value></property>
+          <property><name>Message</name><value>REJECTED: Missing required fields icao24/lat/lon</value></property>
+        </properties>
+      </config>
+      <name>Log Rejected Flights</name>
+      <type>org.apache.nifi.processors.standard.LogMessage</type>
+
+    </processors>
+
+    <connections>
+      <id>conn-001-002</id>
+      <sourceId>gen-flow-file-001</sourceId>
+      <destinationId>invoke-http-opensky-002</destinationId>
+      <selectedRelationships>success</selectedRelationships>
+    </connections>
+    <connections>
+      <id>conn-002-003</id>
+      <sourceId>invoke-http-opensky-002</sourceId>
+      <destinationId>eval-json-opensky-003</destinationId>
+      <selectedRelationships>Response</selectedRelationships>
+    </connections>
+    <connections>
+      <id>conn-003-004</id>
+      <sourceId>eval-json-opensky-003</sourceId>
+      <destinationId>split-json-004</destinationId>
+      <selectedRelationships>matched</selectedRelationships>
+    </connections>
+    <connections>
+      <id>conn-004-005</id>
+      <sourceId>split-json-004</sourceId>
+      <destinationId>jolt-transform-005</destinationId>
+      <selectedRelationships>split</selectedRelationships>
+    </connections>
+    <connections>
+      <id>conn-005-006</id>
+      <sourceId>jolt-transform-005</sourceId>
+      <destinationId>route-on-attr-006</destinationId>
+      <selectedRelationships>success</selectedRelationships>
+    </connections>
+    <connections>
+      <id>conn-006-007-valid</id>
+      <sourceId>route-on-attr-006</sourceId>
+      <destinationId>update-attr-007</destinationId>
+      <selectedRelationships>valid</selectedRelationships>
+    </connections>
+    <connections>
+      <id>conn-006-009-invalid</id>
+      <sourceId>route-on-attr-006</sourceId>
+      <destinationId>log-rejected-009</destinationId>
+      <selectedRelationships>unmatched</selectedRelationships>
+    </connections>
+    <connections>
+      <id>conn-007-008</id>
+      <sourceId>update-attr-007</sourceId>
+      <destinationId>put-db-record-008</destinationId>
+      <selectedRelationships>success</selectedRelationships>
+    </connections>
+  </snippet>
+</template>
